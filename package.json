@@ -11,6 +11,7 @@
     "build": "prisma generate && next build",
     "start": "AUTH_SECRET=\"$(node scripts/ensure-secret.mjs)\" node scripts/server.mjs",
     "lint": "next lint",
+    "test": "node --test src/__tests__/*.test.mjs",
     "reset-admin": "node scripts/reset-admin.mjs"
   },
   "dependencies": {
