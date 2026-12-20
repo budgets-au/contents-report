@@ -11,6 +11,12 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # Docs-only changes don't need a new image.
+    paths-ignore:
+      - "**.md"
+      - "screenshots/**"
+      - "LICENSE"
+      - ".github/FUNDING.yml"
   workflow_dispatch:
 
 permissions:

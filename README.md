@@ -81,7 +81,7 @@ No external services are required apart from the (optional) Anthropic API.
 
 ## Running with Docker
 
-All you need is a port and one volume — no configuration. Images are published for x86-64 and ARM64 (Raspberry Pi 4/5, most NAS units) by the `Docker image` GitHub workflow to `ghcr.io/budgets-au/contents-report` (`:latest` follows `main`; releases are tagged `:1.2.3` and `:1.2`):
+All you need is a port and one volume — no configuration. Images are published for x86-64 and ARM64 (Apple Silicon Macs, Raspberry Pi 4/5, most NAS units; Docker picks the right one) by the `Docker image` GitHub workflow to `ghcr.io/budgets-au/contents-report` (`:latest` follows `main`; releases are tagged `:1.2.3` and `:1.2`):
 
 ```bash
 docker run -d --name contents-report --restart unless-stopped \
