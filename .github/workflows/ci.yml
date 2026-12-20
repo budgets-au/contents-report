@@ -31,4 +31,9 @@ jobs:
       - run: npm run build
       - run: npx tsc --noEmit
       - run: npm run lint
+      # The tests import .ts modules directly, which needs Node 22's built-in
+      # type stripping (the app itself runs on the .nvmrc version).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: npm test

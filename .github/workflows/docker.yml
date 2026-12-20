@@ -17,6 +17,8 @@ on:
       - "screenshots/**"
       - "LICENSE"
       - ".github/FUNDING.yml"
+      - ".github/dependabot.yml"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:
