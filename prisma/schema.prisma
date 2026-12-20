@@ -1,0 +1,405 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Auth Models (NextAuth) ───────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  username      String    @unique @map("email")
+  image         String?
+  password      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  isAdmin              Boolean   @default(false)
+
+  aiUsageMonth         Int       @default(0)
+  aiUsageResetAt       DateTime  @default(now())
+  inputTokensMonth     Int       @default(0)
+  outputTokensMonth    Int       @default(0)
+  currency             String    @default("AUD")
+  language             String    @default("en")
+  onboardingComplete   Boolean   @default(false)
+  tokenVersion         Int       @default(0)
+  /// Set when an admin creates the account or resets its password: the person picks their own at next sign-in.
+  mustChangePassword   Boolean   @default(false)
+
+  accounts       Account[]
+  sessions       Session[]
+  assets         Asset[]
+  worklistPhotos WorklistPhoto[]
+  properties     Property[]
+  categories     UserCategory[]
+  auditLogsAsAccount    AuditLog[]     @relation("AuditAccount")
+  auditLogsAsActor      AuditLog[]     @relation("AuditActor")
+  aiUsageLogs           AiUsageLog[]
+  propertyShares        PropertyShare[]
+  auditsAccount         RoomAudit[]    @relation("AuditAccount2")
+  auditsPerformed       RoomAudit[]    @relation("AuditPerformer")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model PropertyShare {
+  id         String   @id @default(cuid())
+  propertyId String
+  userId     String   // recipient (sharee)
+  role       String   // "VIEW" | "EDIT" (no enums in SQLite; validated in app)
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, userId])
+  @@index([userId])
+  @@index([propertyId])
+  @@map("property_shares")
+}
+
+// ─── Asset Tracking ───────────────────────────────────────────────────────────
+
+model Asset {
+  id             String         @id @default(cuid())
+  userId         String
+  name           String
+  description    String?
+  category       String         @default("Other")
+  // Condition: NEW | EXCELLENT | GOOD | FAIR | POOR (validated in app layer)
+  condition      String         @default("GOOD")
+  brand          String?
+  model          String?
+  serialNumber   String?
+  purchasePrice  Decimal?
+  purchaseDate   DateTime?
+  warrantyExpiry DateTime?
+  location       String?
+  notes          String?
+  isInsured      Boolean        @default(true)
+  priceLocked    Boolean        @default(false)
+  quantity       Int            @default(1)
+  rrpNote        String?
+  rrpSources     Json?
+  rrpIsEstimate  Boolean?
+  // Tags: JSON-encoded string array (SQLite has no native array type)
+  tags               String         @default("[]")
+  qrCode             Boolean        @default(false)
+  propertyId         String?
+  createdAt          DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images      AssetImage[]
+  documents   AssetDocument[]
+  journal     AssetJournal[]
+  property    Property?            @relation(fields: [propertyId], references: [id])
+  aiUsageLogs AiUsageLog[]
+  roomAuditItems RoomAuditItem[]
+
+  @@index([userId])
+  @@index([userId, createdAt])
+  @@index([userId, purchasePrice])
+  @@index([userId, name])
+  @@index([userId, category])
+  @@index([userId, location])
+  @@index([userId, condition])
+  @@index([userId, propertyId])
+  @@index([propertyId])
+  @@map("assets")
+}
+
+model AssetImage {
+  id        String   @id @default(cuid())
+  assetId   String
+  filename  String
+  url       String
+  altText   String?
+  isPrimary Boolean  @default(false)
+  size      Int?
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@map("asset_images")
+}
+
+model AssetDocument {
+  id        String   @id @default(cuid())
+  assetId   String
+  type      String
+  filename  String
+  url       String
+  mimeType   String   @default("application/octet-stream")
+  size       Int?
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@map("asset_documents")
+}
+
+// ─── Worklist ─────────────────────────────────────────────────────────────────
+
+model WorklistPhoto {
+  id         String   @id @default(cuid())
+  userId     String
+  filename   String
+  url        String
+  location   String?
+  propertyId String?
+  createdAt  DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("worklist_photos")
+}
+
+model PropertyLocation {
+  id         String   @id @default(cuid())
+  propertyId String
+  name       String
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, name])
+  @@index([propertyId])
+  @@map("property_locations")
+}
+
+model LocationTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  items LocationTemplateItem[]
+
+  @@map("location_templates")
+}
+
+model LocationTemplateItem {
+  id         String @id @default(cuid())
+  templateId String
+  name       String
+  sortOrder  Int    @default(0)
+
+  template LocationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@map("location_template_items")
+}
+
+model UserCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  icon      String   @default("📦")
+  isSystem  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("user_categories")
+}
+
+model Property {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  address   String?
+  /// One of PROPERTY_TYPES in src/lib/property-types.ts (house, apartment, office, …); null = not set
+  type      String?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets    Asset[]
+  worklist  WorklistPhoto[]
+  locations PropertyLocation[]
+  shares    PropertyShare[]
+  roomAudits RoomAudit[]
+
+  @@index([userId])
+  @@map("properties")
+}
+
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  accountId  String
+  actorId    String
+  action     String
+  resourceId String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  account User @relation("AuditAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  actor   User @relation("AuditActor",   fields: [actorId],   references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([accountId, createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+
+
+model AssetJournal {
+  id        String   @id @default(cuid())
+  assetId   String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@map("asset_journal")
+}
+
+model AppSettings {
+  id                   String   @id @default("singleton")
+  identifyModel        String   @default("claude-haiku-4-5-20251001")
+  rrpModel             String   @default("claude-sonnet-4-6")
+  rrpEnabled           Boolean  @default(true)
+  promptCachingEnabled Boolean  @default(false)
+  // Anthropic API key, AES-256-GCM encrypted with a key derived from AUTH_SECRET
+  // (src/lib/secrets.ts). Never select this outside src/lib/anthropic.ts.
+  anthropicApiKeyEnc   String?
+  updatedAt            DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+// ─── AI Usage Logging ─────────────────────────────────────────────────────────
+
+model AiUsageLog {
+  id           String     @id @default(cuid())
+  userId       String
+  assetId      String?
+  // Feature: IDENTIFY | RRP
+  feature      String
+  inputTokens         Int
+  outputTokens        Int
+  cacheCreationTokens Int        @default(0)
+  cacheReadTokens     Int        @default(0)
+  model               String
+  imageCount          Int        @default(0)
+  createdAt           DateTime   @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset Asset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([feature])
+  @@index([createdAt])
+  @@map("ai_usage_logs")
+}
+
+model AiResultCache {
+  id        String    @id @default(cuid())
+  cacheKey  String    @unique
+  // Feature: IDENTIFY | RRP
+  feature   String
+  result    Json
+  hitCount  Int       @default(0)
+  lastHitAt DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([feature])
+  @@index([expiresAt])
+  @@map("ai_result_cache")
+}
+
+// ─── Room Audits ──────────────────────────────────────────────────────────────
+
+model RoomAudit {
+  id            String    @id @default(cuid())
+  propertyId    String
+  location      String                          // room being audited (Asset.location string)
+  status        String    @default("IN_PROGRESS") // "IN_PROGRESS" | "COMPLETED" (no enums in SQLite)
+  accountId     String                          // property owner (account the data belongs to)
+  performedById String                          // acting user who ran the audit
+  note          String?
+  startedAt     DateTime  @default(now())
+  completedAt   DateTime?
+
+  property    Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  account     User            @relation("AuditAccount2", fields: [accountId], references: [id], onDelete: Cascade)
+  performedBy User            @relation("AuditPerformer", fields: [performedById], references: [id], onDelete: Cascade)
+  items       RoomAuditItem[]
+
+  @@index([propertyId])
+  @@index([accountId])
+  @@map("room_audits")
+}
+
+model RoomAuditItem {
+  id        String    @id @default(cuid())
+  auditId   String
+  assetId   String?                            // live link; SetNull if the asset is later deleted
+  checked   Boolean   @default(false)          // present / found
+  checkedAt DateTime?
+
+  audit RoomAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  asset Asset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@unique([auditId, assetId])
+  @@index([auditId])
+  @@map("room_audit_items")
+}
+

@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        # Git short SHA, folded into the version (e.g. "1.0.3+abc1234") and
+        # shown at /api/version and in About.
+        GIT_SHA: ${GIT_SHA:-}
+    image: contents-report:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    # No configuration required. A .env file is optional (e.g. ANTHROPIC_API_KEY
+    # as a fallback, or NEXTAUTH_URL if a reverse proxy rewrites the Host header).
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Everything persistent lives here: inventory databases, uploads,
+      # backups and the generated auth secret.
+      - db-data:/app/data
+      # Upgrading from a version with a separate "uploads" volume? Either keep
+      # mounting it by uncommenting the next line (and the volume below), or
+      # copy its files into db-data once — see "Upgrading" in the README.
+      # - uploads:/app/public/uploads
+
+volumes:
+  db-data:
+  # uploads:

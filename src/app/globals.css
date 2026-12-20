@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  /* Prevent text size inflation on iOS */
+  -webkit-text-size-adjust: 100%;
+}
+
+@layer base {
+  /* Display font — apply where brand headings and page titles appear */
+  .font-display {
+    font-family: var(--font-display), Georgia, serif;
+    letter-spacing: -0.025em;
+  }
+
+  /* Tabular numbers for prices, stats, and numeric data */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Hide scrollbar while keeping scroll functionality */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Bottom safe area for devices with home indicators */
+  .safe-area-pb {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Print styles for insurance report */
+@media print {
+  @page {
+    margin: 1.4cm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Force a light, high-contrast look on paper regardless of dark mode. */
+  body,
+  body * {
+    background-color: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    border-color: #9ca3af !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Tick-boxes and section headers use thicker borders — keep them dark/visible. */
+  .border-2 {
+    border-color: #374151 !important;
+  }
+
+  .print\:hidden {
+    display: none !important;
+  }
+
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+
+  /* Drop the sidebar offset + chrome so content fills the full page width. */
+  .lg\:ml-64 {
+    margin-left: 0 !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  main .max-w-4xl {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  #insurance-report {
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+  }
+
+  /* Don't split an item row or a box/section across pages. */
+  .break-inside-avoid,
+  li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
