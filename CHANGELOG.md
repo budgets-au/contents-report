@@ -9,6 +9,26 @@ version's section below, and publishes the multi-arch image
 `ghcr.io/budgets-au/contents-report:<version>`. Running instances then show
 **New release** under the version in the sidebar.
 
+## 1.1.1 — 2026-12-24
+
+### Security
+- **sharp 0.35.5** (photo processing and Next.js image optimisation): fixes
+  the libvips, libheif and librsvg vulnerabilities, including the remote code
+  execution advisories for SVG and AVIF images in the Next.js image optimiser.
+- **adm-zip 0.6.1** (backups, workspace import/export): memory-exhaustion,
+  decompression-bomb and duplicate-entry fixes.
+- **Anthropic SDK 0.137**: secure default file permissions.
+- Patched versions of transitive dependencies (postcss, semver, effect,
+  mysql2, glob, brace-expansion) via npm overrides.
+- The app no longer uses Server Actions: report filters are saved through a
+  signed-in, rate-limited route instead, which removes the Server Action
+  denial-of-service and request-forgery advisories.
+
+### Added
+- Dependabot (weekly npm, GitHub Actions and Docker updates), CI checks on
+  every pull request, CodeQL code scanning, and secret scanning with push
+  protection.
+
 ## 1.1.0 — 2026-12-20
 
 The first release as a fully self-hosted app: one container, one volume, no

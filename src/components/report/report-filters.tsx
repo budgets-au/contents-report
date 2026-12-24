@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LayoutGrid, Building2, ChevronDown, MapPin, ListChecks } from "lucide-react";
 import * as Select from "@radix-ui/react-select";
-import { updateReportSettings } from "@/app/(dashboard)/report/actions";
 import type { ReportSettings } from "@/lib/report-settings";
 
 
@@ -26,7 +25,11 @@ export function ReportFilters({ settings, properties, locations }: Props) {
     const next = { ...settings, ...patch };
     startTransition(async () => {
       setOptimistic(next);       // buttons reflect new state immediately
-      await updateReportSettings(next);
+      await fetch("/api/report-settings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+      }).catch(() => {});
       router.refresh();           // data updates in background, no skeleton
     });
   }
