@@ -33,7 +33,7 @@
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-toast": "^1.2.15",
     "@serwist/next": "^9.5.7",
-    "@types/bcryptjs": "^2.4.6",
+    "@types/bcryptjs": "^3.0.0",
     "@types/jszip": "^3.4.0",
     "@types/multer": "^2.1.0",
     "@types/uuid": "^10.0.0",
